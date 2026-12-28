@@ -1,0 +1,12 @@
+/SFSNBody/
+/test-bin/
+/References/
+/Managed/
+*.dll
+*.pdb
+*.user
+*.log
+*.zip
+.vs/
+obj/
+bin/
