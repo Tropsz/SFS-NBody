@@ -6,7 +6,7 @@
 
 **By Tropsz** · Spaceflight Simulator for Windows (Steam) · Built against **1.6.00.24**
 
-Plan a gravity assist, follow the purple trajectory and watch the remaining Δv as you burn. SFS N-Body models the gravitational pull of multiple bodies on your spacecraft. You can also enable mutual gravity for planets and moons.
+SFS N-Body simulates how multiple bodies pull on your spacecraft. Plan gravity assists, follow the purple trajectory and track remaining Δv during burns. Enable **Dynamic bodies** to let planets and moons influence each other’s orbits.
 
 [**Download the mod**](https://github.com/Tropsz/SFS-NBody/releases/latest) · [Guia em português](README.pt-BR.md) · [Report a bug](https://github.com/Tropsz/SFS-NBody/issues)
 
@@ -24,37 +24,37 @@ Mods/
     └── NBodyIcon.png
 ```
 
-The PNG is the icon for the Mod Loader. Both files work offline. GitHub's automatic **Source code** downloads are for building the mod yourself.
+Keep the DLL and icon together. Both work offline. The **Source code** archives are for developers.
 
 ## Plan your first flight
 
-- **Map view** lets you select the reference body and switch frames. Use **F7** to edit how far the prediction runs. Click the purple curve to use **Timewarp Here**.
-- **Orbit Maneuver** finds departure windows and transfer plans. Choose a parking orbit, then add destinations in order. You can revisit a planet and plan flybys, captures or landings where available.
-- **Route** compares mission costs and flight times. Set a custom post-departure Δv limit if needed. A difficult route can keep searching until you cancel.
-- **Maneuver** shows the selected burn. Turn on **Map guide** to see its direction and the planned transfer. **Back** hides the guide. **Resume mission** reopens the saved plan for that world.
+- **Map view** lets you switch reference bodies and frames. Press **F7** to adjust prediction length. Click the purple curve for **Timewarp Here**.
+- **Orbit Maneuver** finds launch windows. Choose a parking orbit, then list your destinations in order. You can revisit planets and plan flybys, captures or landings.
+- **Route** compares Δv and flight time. You can limit post-departure Δv or cancel a long search.
+- In **Maneuver**, enable **Map guide** to see the burn direction and transfer. **Back** hides the guide. **Resume mission** restores your saved plan.
 
 ## Reading the launch corridor
 
-Zoom in on the departure body's parking orbit with **Departure** selected. The dark band with bright edges covers possible burn locations for the remaining launch times. The white arrow shows the planned thrust direction.
+Select **Departure** and zoom in on the parking orbit. The dark band with bright edges shows possible burn locations for the rest of the window. The white arrow shows thrust direction.
 
 | Map cue | Meaning |
 | --- | --- |
 | Purple line | The ship's predicted trajectory |
 | Blue dashes | Planned flight path |
 | Pale blue tick | Departure point for the current time |
-| Green tick | The current position and velocity meet the parking-orbit alignment checks |
+| Green tick | Position and velocity are aligned for departure |
 
-For green alignment, position error must be below 0.25% of orbital radius and velocity-vector error below 1% of circular speed. The band has a minimum visible width. Use the tick to judge timing. Long burns and gravitational perturbations can still require corrections.
+Use the tick for timing. It turns green when position error falls below 0.25% of orbital radius and velocity error falls below 1% of circular speed. Long burns and gravitational perturbations may still require corrections.
 
-The departure meter listens throughout the launch window, including on **Route** and with the panel minimized. On an early or late start more than two minutes from the planned burn, a matching parking state can update the departure time. If the ship is off course, **Δv +** shows measured expenditure and **~** marks estimated remaining Δv. Sideways thrust consumes fuel without reducing the prograde requirement.
+The Δv meter works throughout the launch window, even on **Route** or with the panel minimized. For burns more than two minutes early or late, the plan can adjust to your actual departure time when the ship is aligned. If you’re off course, **Δv +** shows Δv spent and **~** marks the estimated Δv remaining.
 
 ## Experimental features
 
-**Dynamic bodies** changes planetary motion. Try it in a separate test world first. Some custom packs use decorative layers or unstable initial orbits. Those layers may be excluded and some bodies may fall back to the game's original motion. The planner estimates transfer geometry, so verify the predicted encounter after each burn.
+Try **Dynamic bodies** in a separate world first. Some custom packs have decorative layers or unstable orbits. The mod may skip those layers or restore the original motion of affected bodies. Check the predicted encounter after each burn.
 
 ## Build and test
 
-Use PowerShell with a .NET SDK and a local Steam installation of Spaceflight Simulator. The script references the game's own managed libraries. They are not distributed here.
+Use PowerShell and the .NET SDK. The build script reads the game libraries from your local Steam installation.
 
 ```powershell
 .\Build.ps1
@@ -62,8 +62,8 @@ Use PowerShell with a .NET SDK and a local Steam installation of Spaceflight Sim
 .\Build.ps1 -TestPacks
 ```
 
-For a different game location, pass `-GameDir "D:\Games\Spaceflight Simulator Game"`. The compiled DLL and icon appear in `SFSNBody\`. The tests run outside Unity. They cover orbital calculations, transfer planning, maneuver tracking and compatibility with locally installed planet packs. In-game rendering and live engine callbacks require a flight test.
+For a custom install, pass `-GameDir "D:\Games\Spaceflight Simulator Game"`. The DLL and icon appear in `SFSNBody\`. Tests cover orbital calculations, planning, burn tracking and local planet packs. Check rendering and engine behavior in flight.
 
-If you [open an issue](https://github.com/Tropsz/SFS-NBody/issues/new), include the SFS and mod versions, planet pack, warp speed and steps to reproduce the problem. Remove personal paths from any logs you share.
+When [reporting a bug](https://github.com/Tropsz/SFS-NBody/issues/new), include the game and mod versions, planet pack, warp speed and steps to reproduce it. Remove personal paths from logs.
 
 Independent community mod for Spaceflight Simulator.
