@@ -16,7 +16,7 @@ $libs = "mscorlib","System","System.Core","netstandard","Assembly-CSharp","0Harm
         "UnityEngine.UI","Unity.TextMeshPro"
 $options = @("/noconfig","/nostdlib+","/deterministic+","/optimize+","/langversion:9","/nologo","/utf8output")
 $options += $libs | ForEach-Object { "/reference:$managed\$_.dll" }
-$output = Join-Path $PSScriptRoot "SFSNBody"
+$output = Join-Path $PSScriptRoot "bin\SFSNBody"
 New-Item -ItemType Directory -Force -Path $output | Out-Null
 $dll = Join-Path $output "SFSNBody.dll"
 $sources = (Get-ChildItem -Path "$PSScriptRoot\src\*.cs").FullName

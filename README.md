@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="art/N-Body-Eclipse-512.png" width="128" alt="A violet flight path around a silver crescent">
+  <img src="SFSNBody/art/N-Body-Eclipse-512.png" width="128" alt="A violet flight path around a silver crescent">
 </p>
 
 # SFS N-Body
@@ -8,7 +8,7 @@
 
 SFS N-Body simulates how multiple bodies pull on your spacecraft. Plan gravity assists, follow the purple trajectory and track remaining Δv during burns. Enable **Dynamic bodies** to let planets and moons influence each other’s orbits.
 
-[**Download 0.8.10 (test release)**](https://github.com/Tropsz/SFS-NBody/releases/download/v0.8.10/SFSNBody-0.8.10.zip) · [Guia em português](README.pt-BR.md) · [Report a bug](https://github.com/Tropsz/SFS-NBody/issues)
+[**Download 0.8.10 (test release)**](https://github.com/Tropsz/SFS-NBody/releases/download/v0.8.10/SFSNBody-0.8.10.zip) · [Guia em português](SFSNBody/README.pt-BR.md) · [Report a bug](https://github.com/Tropsz/SFS-NBody/issues)
 
 ## Install
 
@@ -54,15 +54,15 @@ Try **Dynamic bodies** in a separate world first. Some custom packs have decorat
 
 ## Build and test
 
-Use PowerShell and the .NET SDK. The build script reads the game libraries from your local Steam installation.
+Run these commands in PowerShell from the repository root. The build uses the .NET SDK and the game libraries from your Steam installation.
 
 ```powershell
-.\Build.ps1
-.\Build.ps1 -Test
-.\Build.ps1 -TestPacks
+.\SFSNBody\Build.ps1
+.\SFSNBody\Build.ps1 -Test
+.\SFSNBody\Build.ps1 -TestPacks
 ```
 
-For a custom install, pass `-GameDir "D:\Games\Spaceflight Simulator Game"`. The DLL and icon appear in `SFSNBody\`. Tests cover orbital calculations, planning, burn tracking and local planet packs. Check rendering and engine behavior in flight.
+For a custom install, pass `-GameDir "D:\Games\Spaceflight Simulator Game"`. The DLL and icon appear in `SFSNBody\bin\SFSNBody`. Tests cover orbital calculations, planning, burn tracking and local planet packs. Check rendering and engine behavior in flight.
 
 When [reporting a bug](https://github.com/Tropsz/SFS-NBody/issues/new), include the game and mod versions, planet pack, warp speed and steps to reproduce it. Remove personal paths from logs.
 

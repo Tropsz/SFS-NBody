@@ -254,9 +254,9 @@ Com o jogo fechado, confira os dois arquivos em `Spaceflight Simulator Game\Mods
 
 ## Desenvolvimento
 
-Use PowerShell e o SDK .NET. Na pasta do projeto, execute .\Build.ps1 -Test. Para uma instalação diferente, acrescente -GameDir "D:\caminho\Spaceflight Simulator Game". O script usa as bibliotecas locais e prepara a DLL e o ícone na pasta `SFSNBody` do projeto. A instalação é separada.
+Use o PowerShell com o SDK .NET instalado. Na raiz do repositório, execute `.\SFSNBody\Build.ps1 -Test`. Para uma instalação diferente, acrescente `-GameDir "D:\caminho\Spaceflight Simulator Game"`. O script usa as bibliotecas locais e prepara a DLL e o ícone em `SFSNBody\bin\SFSNBody`. A instalação é separada.
 
-Use **.\Build.ps1 -TestPacks** para incluir os pacotes locais em Custom Solar Systems. Esse teste usa os parâmetros orbitais dos arquivos do pacote, sem carregar texturas ou abrir uma partida. Para simular 60 dias em cada cenário de pacote, defina a variável de ambiente SFS_PACK_EXTENDED como 1.
+Use `.\SFSNBody\Build.ps1 -TestPacks` para incluir os pacotes locais em Custom Solar Systems. Esse teste usa os parâmetros orbitais dos arquivos do pacote, sem carregar texturas ou abrir uma partida. Para simular 60 dias em cada cenário de pacote, defina a variável de ambiente SFS_PACK_EXTENDED como 1.
 
 Na 0.8.10, os testes conferem se o degradê mantém o centro transparente e chega a um cinza de intensidade 20/255 sobre o fundo preto nos modos de cor linear e gama.
 
