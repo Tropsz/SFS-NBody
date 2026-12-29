@@ -17,7 +17,7 @@ namespace SFSNBody
         public override string DisplayName => "SFS N-Body";
         public override string Author => "Tropsz";
         public override string MinimumGameVersionNecessary => "1.6.00.24";
-        internal const string Version="0.8.8";
+        internal const string Version="0.8.10";
         public override string ModVersion => Version;
         public override string Description => "N-body gravity, orbit prediction and mission planning. Press F8.";
 

@@ -62,7 +62,7 @@ static class NBodyTests
               method.GetParameters()[0].ParameterType == typeof(UnityEngine.Vector2), "hook signature");
         Check(typeof(ModLoader.Mod).IsAssignableFrom(mod.GetType()), "loader");
         Console.WriteLine("PASS SFS mod metadata and Rocket hook signature " + mod.ModVersion);
-        Check(mod.Author=="Tropsz" && mod.ModVersion=="0.8.8" &&
+        Check(mod.Author=="Tropsz" && mod.ModVersion=="0.8.10" &&
             mod.Description.Contains("mission planning") && mod.Description.Length<=70,"author and short English description");
         var icon=new Uri(mod.IconLink);
         var bytes=File.ReadAllBytes(icon.LocalPath);
@@ -326,6 +326,73 @@ static class NBodyTests
         double finer = Fly(f,sys,earth,60);
         Check(separation > 0.1 && Math.Abs(separation-finer) < 0.001*finer, "trajectory convergence");
         Console.WriteLine("PASS 600 s coast: separation {0:F4} m at 30 Hz and {1:F4} m at 60 Hz",separation,finer);
+    }
+
+    static void CheckEscapeCorridor(FlybyBody earth,Encounter burn)
+    {
+        var path=new State[BurnOrbit.Segments+1];
+        var blue=BurnOrbit.Local(burn,earth.Mu,earth.Radius,earth.Maximum/0.85,path);
+        double floor=earth.Radius+30000;
+        var band=new CorridorProfile(path,earth.Mu,floor,10);
+        Check(blue!=null && band.Widest>0 && (path[120].R-path[0].R).magnitude>earth.Radius,
+            "guide leaves parking orbit");
+        int covered=0;
+        for(int i=0;i<blue.Length;i++)
+        {
+            var slice=band.Sections[i];
+            var vertex=LaunchCorridor.Vertex(slice,0);
+            Check((vertex-blue[i]).magnitude<Math.Max(0.001,blue[i].magnitude*1e-6),"ribbon centered on dashed line");
+            if(i>0) Check(path[i].Time>path[i-1].Time,"escape time increasing");
+            if(!(slice.Left>0 && slice.Right>0)) continue;
+            covered++;
+            foreach(double offset in new[]{-slice.Left,0.5*slice.Right,slice.Right})
+            {
+                var state=path[i];
+                state.R+=slice.Normal*offset;
+                Check(state.R.magnitude>floor && slice.Cost(state)<=10.000001,"feasible two-impulse trim");
+            }
+        }
+        Check(covered>230 && band.Sections[256].Right==0,"continuous budget envelope and closed tip");
+        var s=band.Sections[60];
+        var v=path[60];
+        v.R+=s.Normal*(s.Right*0.6);
+        Check(band.AtShip(v,10,out _,out _,out var ok) && ok,"inside with nominal velocity");
+        v.V=-v.V;
+        Check(band.AtShip(v,10,out _,out _,out ok) && !ok,"same position with wrong velocity cannot be green");
+        v=path[60]; v.R+=s.Normal*(s.Right*2);
+        Check(!band.AtShip(v,10,out _,out _,out _),"outside ribbon");
+        var narrow=new CorridorSection(path[60],band.End,earth.Mu,floor,2);
+        var zero=new CorridorSection(path[60],band.End,earth.Mu,floor,0);
+        var wide=new CorridorSection(path[60],band.End,earth.Mu,floor,double.PositiveInfinity);
+        Check(narrow.Left<s.Left && narrow.Right<s.Right && narrow.Right>0 && zero.Right==0 &&
+            wide.Right>=s.Right && GravityField.Finite(wide.Right),"width follows reserve");
+        var p=new MissionPlan(2);
+        p.Events[0]=burn;
+        p.Events[1]=new Encounter(1,Maneuver.Capture,band.End+1,50000,1,0,-4);
+        Check(CorridorProfile.Spare(p,10)==6,"departure excluded, future burn reserved");
+        p.Charge(1,5);p.Charge(-1,3);
+        Check(CorridorProfile.Spare(p,10)==2 && CorridorProfile.Spare(p,5)==0,"measured spending shrinks ribbon");
+        foreach(bool linear in new[]{false,true})
+        for(int n=-100;n<=100;n++)
+        {
+            var shade=LaunchCorridor.Shade(n/100f,linear);
+            Check(shade.r==shade.g && shade.g==shade.b && shade.a>=0 && shade.a<=0.079f,
+                "neutral corridor with low opacity");
+            double value=shade.r*shade.a;
+            if(linear) value=value<=0.0031308 ? 12.92*value : 1.055*Math.Pow(value,1.0/2.4)-0.055;
+            Check(Math.Abs(value*255-Math.Max(0,Math.Abs(n)-60)*0.5)<0.001,
+                "symmetric black center and dark gray edges");
+        }
+        Console.WriteLine("PASS 0.8.10 corridor gradient 0 to 20/255, gamma and linear");
+        Console.WriteLine("PASS 0.8.9 blue escape ribbon, {0}/256 samples, 10 m/s reserve, width {1:F0} m at burn and {2:F0} m at sample 60",
+            covered,band.Sections[0].Left+band.Sections[0].Right,s.Left+s.Right);
+        var cruise=new State[path.Length];
+        var transfer=BurnOrbit.TransferPath(burn.Cruise,cruise);
+        var leg=new CorridorProfile(cruise,burn.Cruise.Mu,0,10);
+        var half=leg.Sections[128];
+        Check(half.Right>0 && half.Left>0 && (LaunchCorridor.Vertex(half,0)-transfer[128]).magnitude<1 &&
+              leg.AtShip(cruise[128],10,out _,out _,out ok) && ok,"solar arc");
+        Console.WriteLine("PASS 0.8.9 solar transfer uses its own frame and velocity");
     }
 
     static void CheckFlightMarker()
@@ -615,12 +682,21 @@ static class NBodyTests
 
         var sat=body("Saturn");
         var flyby=new Encounter(4,Maneuver.Flyby,start,52517155,1,5.65,0,848,848);
-        var approach=BurnOrbit.Approach(flyby,sat.Mu,sat.Radius,sat.Maximum/0.85);
-        var exit=BurnOrbit.Local(flyby,sat.Mu,sat.Radius,sat.Maximum/0.85);
+        var entrySamples=new State[BurnOrbit.Segments+1];
+        var exitSamples=new State[BurnOrbit.Segments+1];
+        var approach=BurnOrbit.Approach(flyby,sat.Mu,sat.Radius,sat.Maximum/0.85,entrySamples);
+        var exit=BurnOrbit.Local(flyby,sat.Mu,sat.Radius,sat.Maximum/0.85,exitSamples);
         Check(approach!=null && exit!=null && (approach[0]-exit[0]).sqrMagnitude<0.01 &&
             (approach[80]-exit[80]).sqrMagnitude>1000 &&
             !BurnOrbit.ShowCommand(start+90000,start,false,false),"past flyby, two branches and no stale command");
         Console.WriteLine("PASS 0.8.6 Saturn approach and departure at the same periapsis");
+        var incomingBand=new CorridorProfile(entrySamples,sat.Mu,sat.Radius,10);
+        Check(entrySamples[80].Time<start && exitSamples[80].Time>start &&
+            (entrySamples[0].V-exitSamples[0].V).magnitude<1e-5 &&
+            incomingBand.Sections[80].Left>0 && incomingBand.Sections[80].Right>0 &&
+            incomingBand.Sections[0].Left==0 && incomingBand.Sections[0].Right==0,
+            "approach narrows toward, not away from, the upcoming encounter");
+        Console.WriteLine("PASS 0.8.9 Saturn ribbon follows the approach toward periapsis");
 
         var model=new Ephemeris(sys,star);
         int v=Array.FindIndex(model.Bodies,b=>b.Name=="Venus");
@@ -1034,26 +1110,20 @@ static class NBodyTests
                 double radius=earth.Radius+40000, speed=Math.Sqrt(earth.Mu/radius);
                 double period=2*Math.PI*radius/speed;
                 var burn=window.Events[0];
-                using(var lane=new LaunchCorridor(search,window,burn))
                 {
-                    Check(lane.Update(window.Open-10) && lane.Arcs.Exists(a=>a.Start<=burn.Angle*Math.PI/180 &&
-                        a.End>=burn.Angle*Math.PI/180),"selected departure inside corridor");
                     var position=burn.Position(earth.Radius);
                     var tangent=burn.Thrust*speed;
-                    Check(lane.Update(time) && search.LaunchAtState(window,new State(time,position,tangent))!=null &&
+                    Check(search.LaunchAtState(window,new State(time,position,tangent))!=null &&
                         search.LaunchAtState(window,new State(time,-position,tangent))==null &&
                         search.LaunchAtState(window,new State(time,position,-tangent))==null &&
                         search.LaunchAtState(window,new State(time,position*1.003,tangent))==null &&
                         search.LaunchAtState(window,new State(time,position,tangent*1.011))==null,
                         "only feasible prograde parking states align");
-                    Check(lane.Update(window.Close) && !lane.Update(window.Close+1) && lane.Arcs.Count==0 &&
-                        search.LaunchAtState(window,new State(window.Close+1,position,tangent))==null,
-                        "closed window hides corridor");
-                    Check(Math.Abs(LaunchCorridor.Offset(0.0001,2*Math.PI-0.0001)-0.0002)<1e-10 &&
-                        LaunchCorridor.Shade(1).r>LaunchCorridor.Shade(0).r && LaunchCorridor.Shade(1).a>LaunchCorridor.Shade(0).a,
-                        "corridor angle wrap and edge gradient");
+                    Check(search.LaunchAtState(window,new State(window.Close+1,position,tangent))==null,
+                        "closed window prevents automatic departure shift");
+                    CheckEscapeCorridor(earth,burn);
                 }
-                Console.WriteLine("PASS 0.8.8 Earth-Mars corridor, timing, heading, radius, velocity, wrap and gradient");
+                Console.WriteLine("PASS 0.8.9 Earth-Mars launch timing, heading, radius and velocity");
                 var state=new State(time,-burn.Position(earth.Radius),-burn.Thrust*speed);
                 foreach(int frame in new[]{0,1,2})
                 {

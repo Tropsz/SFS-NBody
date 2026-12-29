@@ -1,8 +1,8 @@
-# SFS N-Body 0.8.8
+# SFS N-Body 0.8.10
 
 <img src="art/N-Body-Eclipse-512.png" alt="Uma trajetória violeta contorna o crescente prateado de um planeta" width="180">
 
-Por **Tropsz**. Para Spaceflight Simulator 1.6.00.24 da Steam, build 27471405. Extraia a pasta `SFSNBody` do ZIP dentro de `Mods`. Mantenha `NBodyIcon.png` junto de `SFSNBody.dll` para a logo aparecer na lista de mods. O jogo lê a imagem localmente, sem precisar de internet.
+Por **Tropsz**. Para Spaceflight Simulator 1.6.00.24 da Steam, build 27471405. Baixe o [ZIP de teste da 0.8.10](https://github.com/Tropsz/SFS-NBody/releases/download/v0.8.10/SFSNBody-0.8.10.zip) e extraia a pasta `SFSNBody` dentro de `Mods`. Mantenha `NBodyIcon.png` junto de `SFSNBody.dll` para a logo aparecer na lista de mods. O jogo lê a imagem localmente, sem precisar de internet.
 
 ## Orbit Maneuver
 
@@ -31,7 +31,7 @@ Um traço na tabela indica que a busca não encontrou uma solução dentro do li
 
 ### Retomar missão
 
-**Voltar** leva ao editor e oculta a marca da manobra. **Retomar missão** no alto do editor reabre o último plano calculado com sucesso nesse mundo. Dá para recuperar o plano mesmo depois de mudar a lista, cancelar uma nova busca ou reiniciar o jogo. Uma nova busca bem-sucedida substitui a anterior. A versão 0.8.8 lê as missões de 0.8.3 a 0.8.7. Para ajustar um voo antigo, confira o teto salvo e use **Corrigir curso** antes do próximo encontro.
+**Voltar** leva ao editor e oculta a marca da manobra. **Retomar missão** no alto do editor reabre o último plano calculado com sucesso nesse mundo. Dá para recuperar o plano mesmo depois de mudar a lista, cancelar uma nova busca ou reiniciar o jogo. Uma nova busca bem-sucedida substitui a anterior. A versão 0.8.10 lê as missões de 0.8.3 a 0.8.9. Para ajustar um voo antigo, confira o teto salvo e use **Corrigir curso** antes do próximo encontro.
 
 A pasta `SFSNBody/Missions` dentro de `Application.persistentDataPath` guarda um arquivo do mod por combinação de nome do mundo, sistema e dificuldade. Ele contém os destinos, o tipo de chegada, as soluções, o limite de Δv, a data selecionada, as correções e a etapa. A partir da versão 0.8.6 o mod também grava o Δv usado após a partida enquanto acompanha a missão. A medição detalhada de cada motor fica na memória da nave. Arquivos antigos só têm os custos planejados. Ao retomar uma missão logo após a partida, o mod pode reconhecer que a nave já acelerou e calcular a diferença de velocidade a partir da posição atual. Não restaura um impulso armado. Se os corpos ou seus parâmetros principais mudarem, recalcule a rota.
 
@@ -89,9 +89,11 @@ Em **Rota**, cada linha oferece **−5 min** e **−1 min** enquanto o horário 
 
 ### Corredor de lançamento
 
-Selecione **Partida**, deixe **Guia no mapa** ligado e aproxime o mapa da órbita de espera. A faixa escura com bordas claras cobre os pontos de saída calculados para os horários ainda disponíveis. Ela encolhe conforme os horários passam e desaparece após a partida ou o fim da janela.
+Selecione **Partida**, ative **Guia no mapa** e dê zoom no **tracejado azul**. O corredor acompanha a rota planejada e continua visível depois da ignição. O centro é transparente e as bordas aparecem num degradê cinza bem escuro, sem contorno azul. Mude o astro de referência para ver o trecho de viagem ao redor da estrela ou a aproximação no destino.
 
-Durante a janela, o traço azul indica o ponto de queima para o instante atual. Ele fica verde quando a posição da nave difere menos de 0,25% do raio de espera e a velocidade vetorial difere menos de 1% da velocidade circular prevista. A largura visual mínima da faixa ajuda a enxergá-la com o zoom afastado. Use o traço para confirmar o alinhamento antes de ligar o motor. A duração da queima, o rumo e as perturbações gravitacionais ainda podem exigir correções.
+A largura estima a distância lateral que dá para corrigir com o Δv livre depois da partida. O cálculo desconta as manobras previstas e os gastos extras. Ele considera uma queima para voltar à rota e outra para igualar a velocidade no horário previsto. Com pouca margem, aproxime o mapa. Sem margem, fica só o tracejado.
+
+Quando a nave está na faixa e no intervalo previsto para o trecho, um traço transversal compara a velocidade e o horário reais com o plano. **Verde** indica que a correção estimada cabe no orçamento. **Âmbar** indica que o cálculo não confirmou isso. A estimativa usa a gravidade do astro de cada trecho. A duração da queima e a atração dos outros corpos podem mudar o resultado.
 
 ### Janela e precisão
 
@@ -255,6 +257,10 @@ Com o jogo fechado, confira os dois arquivos em `Spaceflight Simulator Game\Mods
 Use PowerShell e o SDK .NET. Na pasta do projeto, execute .\Build.ps1 -Test. Para uma instalação diferente, acrescente -GameDir "D:\caminho\Spaceflight Simulator Game". O script usa as bibliotecas locais e prepara a DLL e o ícone na pasta `SFSNBody` do projeto. A instalação é separada.
 
 Use **.\Build.ps1 -TestPacks** para incluir os pacotes locais em Custom Solar Systems. Esse teste usa os parâmetros orbitais dos arquivos do pacote, sem carregar texturas ou abrir uma partida. Para simular 60 dias em cada cenário de pacote, defina a variável de ambiente SFS_PACK_EXTENDED como 1.
+
+Na 0.8.10, os testes conferem se o degradê mantém o centro transparente e chega a um cinza de intensidade 20/255 sobre o fundo preto nos modos de cor linear e gama.
+
+Na 0.8.9, os testes conferem o alinhamento do corredor com o tracejado na saída, na viagem e na aproximação, a resposta ao Δv disponível e o aviso para uma nave na posição certa com velocidade invertida.
 
 Os testes da 0.8.8 cobrem também as duas extremidades da janela, a medição na aba Rota, o primeiro impulso em uma partida ajustada, o gasto com empuxo lateral e os limites de posição e velocidade do corredor Terra–Marte.
 

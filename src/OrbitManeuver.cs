@@ -395,7 +395,7 @@ namespace SFSNBody
             if(guide && showPlan && selectedPlan!=null)
             {
                 ManeuverGuide.Select(EventBody(),selectedPlan.Events[eventIndex],plan.Open,
-                    eventIndex>0 ? selectedPlan.Events[eventIndex-1].Cruise : default,optimizer,plan);
+                    eventIndex>0 ? selectedPlan.Events[eventIndex-1].Cruise : default,selectedPlan,CruiseLimit);
                 for(int i=eventIndex+1;i<selectedPlan.Events.Length;i++)
                 {
                     var next=selectedPlan.Events[i];

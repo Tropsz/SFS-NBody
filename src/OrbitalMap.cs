@@ -325,12 +325,12 @@ namespace SFSNBody
                 if (planets==null || planets.Count==0) return;
                 HideCircles(planets);
                 var rocket=PlayerController.main==null ? null : PlayerController.main.player.Value as Rocket;
-                if (rocket==null || rocket.location==null) { ClearForecast(); return; }
+                if (rocket==null || rocket.location==null) { ManeuverGuide.HideBands(); ClearForecast(); return; }
                 var home=rocket.location.planet.Value;
-                if (!PhysicalBodies.Includes(home) || home.mapHolder==null) return;
+                if (!PhysicalBodies.Includes(home) || home.mapHolder==null) { ManeuverGuide.HideBands(); return; }
                 MapFrame.Initialize();
                 var center=MapFrame.Center;
-                if (center==null) return;
+                if (center==null) { ManeuverGuide.HideBands(); return; }
                 double time=WorldTime.main.worldTime;
                 ManeuverGuide.Draw(time);
                 if (!ReferenceEquals(pilot,rocket) || !ReferenceEquals(origin,center) ||

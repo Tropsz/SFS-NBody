@@ -12,7 +12,49 @@ namespace SFSNBody
     {
         private static readonly Color White=new Color(0.94f,0.96f,1f,1f);
         private static readonly Vector3[] shaft=new Vector3[2], chevron=new Vector3[3];
-        private static LaunchCorridor corridor;
+        private static MissionPlan mission;
+        private static double limit;
+        private sealed class Guide : IDisposable
+        {
+            private readonly Vector3[] points;
+            private readonly LaunchCorridor band;
+
+            private Guide(Vector3[] curve,State[] samples,Planet anchor,double mu)
+            {
+                points=curve;
+                if(samples==null || anchor==null || !(mu>0)) return;
+                double floor=anchor.Radius+Math.Max(0,Math.Max(anchor.maxTerrainHeight,anchor.AtmosphereHeightPhysics));
+                band=new LaunchCorridor(samples,mu,floor);
+            }
+
+            internal static Guide Local(Planet anchor,Encounter e,bool inbound)
+            {
+                bool escape=e.Kind==Maneuver.Departure || e.Kind==Maneuver.Flyby;
+                var samples=inbound || escape ? new State[BurnOrbit.Segments+1] : null;
+                var curve=inbound ? BurnOrbit.Approach(e,anchor.mass,anchor.Radius,anchor.SOI,samples) :
+                    BurnOrbit.Local(e,anchor.mass,anchor.Radius,anchor.SOI,samples);
+                return curve==null ? null : new Guide(curve,samples,anchor,anchor.mass);
+            }
+
+            internal static Guide Cruise(Planet star,CruiseArc arc)
+            {
+                if(!arc.Valid || star==null) return null;
+                var samples=new State[BurnOrbit.Segments+1];
+                var curve=BurnOrbit.TransferPath(arc,samples);
+                return curve==null ? null : new Guide(curve,samples,star,arc.Mu);
+            }
+
+            internal void Draw(Planet anchor,Color color,double now,double reserve,bool visible)
+            {
+                if(!visible || anchor==null || anchor.mapHolder==null || Map.dashedLine==null)
+                { Hide(); return; }
+                Map.dashedLine.DrawLine(points,anchor,color,color);
+                band?.Draw(anchor,now,reserve);
+            }
+
+            internal void Hide()=>band?.Hide();
+            public void Dispose()=>band?.Dispose();
+        }
         private static Planet body;
         private static Encounter active;
         private static Double2 position,normal,thrust;
@@ -24,9 +66,9 @@ namespace SFSNBody
             if(aimedSpeed>0) thrust=impulse/aimedSpeed;
         }
         private static double opens;
-        private static Vector3[] localGuide,approachGuide,cruiseGuide,inboundGuide;
+        private static Guide localGuide,approachGuide,cruiseGuide,inboundGuide;
         private static Planet destination;
-        private static Vector3[] nextApproach,nextExit;
+        private static Guide nextApproach,nextExit;
         private static readonly Color Dashed=new Color(0.43f,0.88f,1f,0.85f);
         private static readonly Color Preview=new Color(0.43f,0.88f,1f,0.32f);
         private static string caption,locale;
@@ -53,10 +95,19 @@ namespace SFSNBody
             $"{(Math.Atan2(e.Thrust.y,e.Thrust.x)*180/Math.PI+360)%360:0.0}° (+X)" :
             T(e.Coasting ? "Sem queima" : e.Burn<0 ? "Retrógrado" : "Prógrado");
 
+        internal static void HideBands()
+        {
+            localGuide?.Hide(); approachGuide?.Hide();
+            cruiseGuide?.Hide(); inboundGuide?.Hide();
+            nextApproach?.Hide(); nextExit?.Hide();
+        }
+
         internal static void Clear()
         {
-            corridor?.Dispose();
-            corridor=null;
+            localGuide?.Dispose(); approachGuide?.Dispose();
+            cruiseGuide?.Dispose(); inboundGuide?.Dispose();
+            nextApproach?.Dispose(); nextExit?.Dispose();
+            mission=null;
             body=null;
             aimedSpeed=0;
             localGuide=approachGuide=cruiseGuide=inboundGuide=null;
@@ -66,30 +117,31 @@ namespace SFSNBody
             displayed=double.NaN;
         }
 
-        internal static void Select(Planet p,Encounter e,double open,CruiseArc prior=default,
-            MissionPlanner solver=null,MissionPlan window=null)
+        internal static void Select(Planet p,Encounter e,double open,CruiseArc prior,
+            MissionPlan selected,double budget)
         {
             Clear();
             body=p;
             active=e;
             opens=open;
-            localGuide=BurnOrbit.Local(e,p.mass,p.Radius,p.SOI);
-            approachGuide=BurnOrbit.Approach(e,p.mass,p.Radius,p.SOI);
-            inboundGuide=BurnOrbit.TransferPath(prior);
-            cruiseGuide=BurnOrbit.TransferPath(e.Cruise);
+            mission=selected;
+            limit=budget;
+            var star=e.Kind==Maneuver.Correction ? p : p.parentBody;
+            localGuide=Guide.Local(p,e,false);
+            approachGuide=Guide.Local(p,e,true);
+            inboundGuide=Guide.Cruise(star,prior);
+            cruiseGuide=Guide.Cruise(star,e.Cruise);
             normal=e.Radial;
             position=e.Position(p.Radius);
             thrust=e.Thrust;
-            if(e.Kind==Maneuver.Departure && solver!=null && window!=null && window.Close>window.Open)
-                corridor=new LaunchCorridor(solver,window,e);
         }
 
         internal static void PreviewEncounter(Planet planet,Encounter encounter)
         {
             if(planet==null || planet==body) return;
             destination=planet;
-            nextApproach=BurnOrbit.Approach(encounter,planet.mass,planet.Radius,planet.SOI);
-            nextExit=BurnOrbit.Local(encounter,planet.mass,planet.Radius,planet.SOI);
+            nextApproach=Guide.Local(planet,encounter,true);
+            nextExit=Guide.Local(planet,encounter,false);
         }
 
         // Use a single short label in the map's point layer. The full
@@ -108,30 +160,25 @@ namespace SFSNBody
 
         internal static void Draw(double now)
         {
-            if(body==null || body.mapHolder==null || Map.view==null) return;
+            if(body==null || body.mapHolder==null || Map.view==null) { HideBands();return; }
             try
             {
                 var meter=BurnMeter.Current;
                 bool measuring=meter!=null && BurnMeter.Local && meter.Ready(now);
                 bool command=BurnOrbit.ShowCommand(now,active.Time,measuring || meter?.InWindow(now)==true,meter?.Executed==true);
-                corridor?.Draw(body,now,command && meter?.Started!=true);
-                if(Map.dashedLine!=null)
-                {
-                    var star=active.Kind==Maneuver.Correction ? body : body.parentBody;
-                    var color=!command || now<opens || active.Time-now>BurnProgress.AutoSeconds && !measuring ? Preview : Dashed;
-                    if(destination!=null && destination==MapFrame.Anchor && destination.mapHolder!=null)
-                    {
-                        if(nextApproach!=null) Map.dashedLine.DrawLine(nextApproach,destination,color,color);
-                        if(nextExit!=null) Map.dashedLine.DrawLine(nextExit,destination,color,color);
-                    }
-                    else if(star!=null && star.mapHolder!=null && (star==MapFrame.Anchor || localGuide==null))
-                    {
-                        if(inboundGuide!=null) Map.dashedLine.DrawLine(inboundGuide,star,color,color);
-                        if(cruiseGuide!=null) Map.dashedLine.DrawLine(cruiseGuide,star,color,color);
-                    }
-                    if(approachGuide!=null) Map.dashedLine.DrawLine(approachGuide,body,color,color);
-                    if(localGuide!=null) Map.dashedLine.DrawLine(localGuide,body,color,color);
-                }
+                // The ribbon follows the visible dashed arm, independently
+                // of the command arrow, clock and ignition state.
+                var star=active.Kind==Maneuver.Correction ? body : body.parentBody;
+                var color=!command || now<opens || active.Time-now>BurnProgress.AutoSeconds && !measuring ? Preview : Dashed;
+                double reserve=CorridorProfile.Spare(mission,limit);
+                bool arrival=destination!=null && destination==MapFrame.Anchor && destination.mapHolder!=null;
+                bool transit=!arrival && (star==MapFrame.Anchor || localGuide==null);
+                nextApproach?.Draw(destination,color,now,reserve,arrival);
+                nextExit?.Draw(destination,color,now,reserve,arrival);
+                inboundGuide?.Draw(star,color,now,reserve,transit);
+                cruiseGuide?.Draw(star,color,now,reserve,transit);
+                approachGuide?.Draw(body,color,now,reserve,true);
+                localGuide?.Draw(body,color,now,reserve,true);
                 if(!command) return;
                 double remaining=aimedSpeed>0 ? aimedSpeed : meter?.Remaining??Math.Abs(active.Burn);
                 double amount=DisplaySpeed(remaining);
